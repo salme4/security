@@ -93,6 +93,8 @@ plugins.security.audit.type: internal_opensearch
 # Auditlog index can be a static one or one with a date pattern (default is 'auditlog6')
 #plugins.security.audit.config.index: auditlog6 # make sure you secure this index properly
 #plugins.security.audit.config.index: "'auditlog6-'YYYY.MM.dd" #rotates index daily - make sure you secure this index properly
+# Timezone for date pattern in index names (default is JVM default timezone, e.g., 'UTC', 'Asia/Seoul', 'America/New_York')
+#plugins.security.audit.config.timezone: UTC
 #plugins.security.audit.config.type: auditlog
 #plugins.security.audit.config.username: auditloguser
 #plugins.security.audit.config.password: auditlogpassword

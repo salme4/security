@@ -99,7 +99,33 @@ public abstract class AuditLogSink {
         if (indexPattern == null) {
             return index;
         }
-        return indexPattern.print(DateTime.now(DateTimeZone.UTC));
+
+        // Try to get configured timezone first, otherwise use JVM default timezone
+        String configuredTimezone = settings.get(
+                settingsPrefix + "." + ConfigConstants.SECURITY_AUDIT_TIMEZONE,
+                null
+        );
+
+        DateTimeZone timezone;
+        if (configuredTimezone != null) {
+            try {
+                timezone = DateTimeZone.forID(configuredTimezone);
+                if (log.isDebugEnabled()) {
+                    log.debug("Using configured timezone: {}", configuredTimezone);
+                }
+            } catch (IllegalArgumentException e) {
+                log.warn("Invalid timezone '{}', falling back to system default timezone", configuredTimezone);
+                timezone = DateTimeZone.getDefault();
+            }
+        } else {
+            // Use JVM default timezone (respects system timezone)
+            timezone = DateTimeZone.getDefault();
+            if (log.isDebugEnabled()) {
+                log.debug("Using system default timezone: {}", timezone.getID());
+            }
+        }
+
+        return indexPattern.print(DateTime.now(timezone));
     }
 
     protected Settings getSinkSettings(String prefix) {

@@ -122,7 +122,8 @@ public class ComplianceConfig {
         final String securityIndex,
         final String destinationType,
         final String destinationIndex,
-        final Supplier<DateTime> dateProvider
+        final Supplier<DateTime> dateProvider,
+        final Settings settings
     ) {
         this.enabled = enabled;
         this.logExternalConfig = logExternalConfig;
@@ -173,7 +174,39 @@ public class ComplianceConfig {
             }
         });
 
-        this.dateProvider = Optional.ofNullable(dateProvider).orElse(() -> DateTime.now(DateTimeZone.UTC));
+        // Initialize dateProvider with timezone support
+        if (dateProvider != null) {
+            // Use provided dateProvider (typically for testing)
+            this.dateProvider = dateProvider;
+        } else {
+            // Create dateProvider using configured timezone or system default
+            String configuredTimezone = settings != null ? settings.get(
+                    ConfigConstants.SECURITY_AUDIT_CONFIG_DEFAULT_PREFIX + ConfigConstants.SECURITY_AUDIT_TIMEZONE,
+                    null
+            ) : null;
+
+            DateTimeZone timezone;
+            if (configuredTimezone != null) {
+                try {
+                    timezone = DateTimeZone.forID(configuredTimezone);
+                    if (log.isDebugEnabled()) {
+                        log.debug("Using configured timezone for compliance: {}", configuredTimezone);
+                    }
+                } catch (IllegalArgumentException e) {
+                    log.warn("Invalid timezone '{}' for compliance, falling back to system default timezone", configuredTimezone);
+                    timezone = DateTimeZone.getDefault();
+                }
+            } else {
+                // Use JVM default timezone (respects system timezone)
+                timezone = DateTimeZone.getDefault();
+                if (log.isDebugEnabled()) {
+                    log.debug("Using system default timezone for compliance: {}", timezone.getID());
+                }
+            }
+
+            final DateTimeZone finalTimezone = timezone;
+            this.dateProvider = () -> DateTime.now(finalTimezone);
+        }
     }
 
     @VisibleForTesting
@@ -208,7 +241,8 @@ public class ComplianceConfig {
                 ConfigConstants.SECURITY_AUDIT_CONFIG_DEFAULT_PREFIX + ConfigConstants.SECURITY_AUDIT_OPENSEARCH_INDEX,
                 "'security-auditlog-'YYYY.MM.dd"
             ),
-            dateProvider
+            dateProvider,
+            settings
         );
     }
 
